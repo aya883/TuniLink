@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Tunis EMS — Sign In</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=Nunito+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --red:#E8303A; --dark:#0D1B2A; --text:#1A2332; --muted:#7A8C9E;
+  --light:#F4F6F9; --white:#FFFFFF; --border:#DDE3EC;
+  --green:#12B76A; --amber:#F59E0B;
+  --sora:'Sora',sans-serif; --body:'Nunito Sans',sans-serif;
+  --shadow-lg:0 12px 48px rgba(13,27,42,.16);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--body);background:var(--light);min-height:100vh;
+     display:flex;align-items:center;justify-content:center;padding:20px;}
+
+.page{display:grid;grid-template-columns:1fr 1fr;max-width:980px;width:100%;
+      background:var(--white);border-radius:24px;overflow:hidden;
+      box-shadow:var(--shadow-lg);}
+
+/* ── LEFT ── */
+.left{background:var(--dark);padding:52px 44px;display:flex;flex-direction:column;
+      position:relative;overflow:hidden;min-height:600px;}
+.left::before{content:'';position:absolute;width:400px;height:400px;border-radius:50%;
+  border:60px solid rgba(232,48,58,.08);bottom:-120px;right:-120px;pointer-events:none;}
+.left::after{content:'';position:absolute;width:200px;height:200px;border-radius:50%;
+  border:40px solid rgba(232,48,58,.05);top:-60px;left:-60px;pointer-events:none;}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:48px;}
+.brand-icon{width:44px;height:44px;background:var(--red);border-radius:12px;
+            display:flex;align-items:center;justify-content:center;font-size:22px;}
+.brand-text{font-family:var(--sora);font-weight:800;font-size:20px;color:#fff;}
+.brand-text span{color:var(--red);}
+.left-title{font-family:var(--sora);font-size:32px;font-weight:800;color:#fff;
+            line-height:1.15;margin-bottom:16px;letter-spacing:-.5px;}
+.left-title em{color:var(--red);font-style:normal;}
+.left-sub{font-size:15px;color:rgba(255,255,255,.5);line-height:1.6;font-weight:300;margin-bottom:40px;}
+.feats{list-style:none;display:flex;flex-direction:column;gap:14px;margin-top:auto;}
+.feats li{display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,.6);}
+.feat-dot{width:6px;height:6px;background:var(--red);border-radius:50%;flex-shrink:0;}
+
+/* ── RIGHT ── */
+.right{padding:40px 44px;display:flex;flex-direction:column;overflow-y:auto;max-height:100vh;}
+.right-title{font-family:var(--sora);font-size:24px;font-weight:700;color:var(--text);
+             margin-bottom:4px;letter-spacing:-.3px;}
+.right-sub{font-size:14px;color:var(--muted);margin-bottom:24px;}
+
+/* ── ROLES ── */
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:24px;}
+.role-btn{border:2px solid var(--border);border-radius:12px;padding:12px 8px;text-align:center;
+          cursor:pointer;transition:.2s;background:transparent;font-family:var(--body);}
+.role-btn:hover{border-color:var(--red);}
+.role-btn.active{border-color:var(--red);background:rgba(232,48,58,.04);}
+.role-icon{font-size:22px;margin-bottom:4px;}
+.role-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;
+            letter-spacing:.5px;display:block;}
+.role-btn.active .role-label{color:var(--red);}
+
+/* ── FORMS ── */
+.form-section{display:none;}
+.form-section.visible{display:block;}
+label{display:block;font-size:11px;font-weight:700;color:var(--text);
+      text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;}
+input[type=text],input[type=password]{
+  width:100%;border:1.5px solid var(--border);border-radius:10px;
+  padding:11px 14px;font-family:var(--body);font-size:14px;color:var(--text);
+  outline:none;transition:.2s;margin-bottom:14px;background:var(--white);}
+input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(232,48,58,.10);}
+
+.btn-primary{width:100%;background:var(--red);color:#fff;border:none;border-radius:12px;
+             padding:14px;font-family:var(--sora);font-size:14px;font-weight:700;
+             cursor:pointer;transition:.2s;margin-top:4px;}
+.btn-primary:hover{background:#C8242D;box-shadow:0 6px 20px rgba(232,48,58,.30);}
+.btn-primary:active{transform:scale(.98);}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;transform:none;}
+
+.error-box{background:rgba(232,48,58,.07);border:1.5px solid rgba(232,48,58,.25);
+           border-radius:10px;padding:10px 14px;font-size:13px;color:var(--red);
+           margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.hint-box{background:var(--light);border-radius:10px;padding:12px 14px;margin-top:16px;}
+.hint-box p{font-size:12px;color:var(--muted);margin-bottom:3px;}
+.hint-box strong{color:var(--text);font-weight:700;}
+.toggle{font-size:13px;color:var(--muted);text-align:center;margin-top:14px;}
+.toggle a{color:var(--red);font-weight:700;cursor:pointer;text-decoration:none;}
+
+/* ── LOCATION PICKER ── */
+.loc-box{margin-bottom:14px;}
+.loc-lbl{display:block;font-size:11px;font-weight:700;color:var(--text);
+         text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;}
+.loc-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.loc-btn{padding:11px;border-radius:10px;font-family:var(--sora);font-size:12px;
+         font-weight:700;cursor:pointer;transition:.2s;border:1.5px solid var(--border);
+         background:var(--white);color:var(--text);display:flex;align-items:center;
+         justify-content:center;gap:6px;}
+.loc-btn.gps{background:var(--red);color:#fff;border-color:var(--red);}
+.loc-btn.gps:hover{background:#c8242d;}
+.loc-btn.gps:disabled{opacity:.6;cursor:not-allowed;}
+.loc-btn.map-pick:hover{border-color:var(--red);color:var(--red);}
+
+.loc-status{font-size:12px;border-radius:8px;padding:9px 12px;
+            display:none;align-items:center;gap:8px;margin-bottom:10px;font-weight:600;}
+.loc-status.ok{display:flex;background:rgba(18,183,106,.08);color:var(--green);
+               border:1px solid rgba(18,183,106,.25);}
+.loc-status.err{display:flex;background:rgba(232,48,58,.07);color:var(--red);
+                border:1px solid rgba(232,48,58,.2);}
+
+.map-wrap{height:200px;border-radius:12px;overflow:hidden;border:1.5px solid var(--border);
+          margin-bottom:8px;display:none;}
+.map-wrap.show{display:block;}
+.map-hint{font-size:11px;color:var(--muted);text-align:center;
+          margin-bottom:10px;display:none;}
+.map-hint.show{display:block;}
+
+@media(max-width:680px){
+  .page{grid-template-columns:1fr;}
+  .left{display:none;}
+  .right{max-height:none;padding:36px 24px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ── Language switcher (fixed top-right) ── -->
+<div style="position:fixed;top:16px;right:16px;z-index:9999;"
+     class="nav-dark" id="lang-wrap"></div>
+
+<div class="page">
+
+  <!-- LEFT -->
+  <div class="left">
+    <div class="brand">
+      <div class="brand-icon">🚑</div>
+      <div class="brand-text" data-i18n="nav.brand">Tunis EMS</div>
+    </div>
+    <div class="left-title" data-i18n="login.hero_title">Emergency Response Reimagined.</div>
+    <div class="left-sub"   data-i18n="login.hero_sub">Real-time dispatch, live ambulance tracking, and hospital coordination — all in one platform.</div>
+    <ul class="feats">
+      <li><span class="feat-dot"></span><span data-i18n="login.feat1">AI-powered ambulance dispatch</span></li>
+      <li><span class="feat-dot"></span><span data-i18n="login.feat2">Live GPS tracking for families</span></li>
+      <li><span class="feat-dot"></span><span data-i18n="login.feat3">Hospital bed & resource management</span></li>
+      <li><span class="feat-dot"></span><span data-i18n="login.feat4">Shortest-path routing on Tunis roads</span></li>
+    </ul>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="right-title" data-i18n="login.welcome">Welcome back</div>
+    <div class="right-sub"   data-i18n="login.select_role">Select your role to continue</div>
+
+    {% if error %}
+    <div class="error-box">⚠ {{ error }}</div>
+    {% endif %}
+
+    <!-- Role tabs -->
+    <div class="roles">
+      <button class="role-btn {% if tab != 'hospital' and tab != 'family' %}active{% endif %}"
+              onclick="setRole('officer',this)">
+        <div class="role-icon">🚨</div>
+        <span class="role-label" data-i18n="login.officer">Officer</span>
+      </button>
+      <button class="role-btn {% if tab == 'hospital' %}active{% endif %}"
+              onclick="setRole('hospital',this)">
+        <div class="role-icon">🏥</div>
+        <span class="role-label" data-i18n="login.hospital">Hospital</span>
+      </button>
+      <button class="role-btn {% if tab == 'family' %}active{% endif %}"
+              onclick="setRole('family',this)">
+        <div class="role-icon">👨‍👩‍👧</div>
+        <span class="role-label" data-i18n="login.family">Family</span>
+      </button>
+    </div>
+
+    <!-- ── OFFICER / HOSPITAL LOGIN ── -->
+    <div class="form-section {% if tab != 'family' %}visible{% endif %}" id="form-staff">
+      <form method="POST" action="/login">
+        <input type="hidden" name="tab" value="officer">
+        <label data-i18n="login.username">Username</label>
+        <input type="text" name="username" placeholder="e.g. admin"
+               autocomplete="username" required/>
+        <label data-i18n="login.password">Password</label>
+        <input type="password" name="password" placeholder="••••••••"
+               autocomplete="current-password" required/>
+        <button class="btn-primary" data-i18n="login.signin" type="submit">Sign In →</button>
+      </form>
+      <div class="hint-box">
+        <p>Officer: <strong>admin / ems2024</strong></p>
+        <p>Hospital: <strong>hospital1 / hosp2024</strong></p>
+      </div>
+    </div>
+
+    <!-- ── FAMILY ── -->
+    <div class="form-section {% if tab == 'family' %}visible{% endif %}" id="form-family">
+
+      <!-- Login -->
+      <div id="fam-login">
+        <form method="POST" action="/login">
+          <input type="hidden" name="tab" value="family">
+          <label data-i18n="login.username">Username</label>
+          <input type="text" name="username" placeholder="Your username" required/>
+          <label data-i18n="login.password">Password</label>
+          <input type="password" name="password" placeholder="••••••••" required/>
+          <button class="btn-primary" data-i18n="login.track"
+                  type="submit">Track My Family Member →</button>
+        </form>
+        <div class="toggle">
+          <span data-i18n="login.new_here">New here?</span>
+          <a onclick="toggleSignup(true)" data-i18n="login.create_acc">Create a tracking account</a>
+        </div>
+      </div>
+
+      <!-- Signup with GPS -->
+      <div id="fam-signup" style="display:none">
+        <form method="POST" action="/signup" id="signup-form">
+          <label data-i18n="login.full_name">Your Full Name</label>
+          <input type="text" name="name" placeholder="e.g. Mariem Ben Ali" required/>
+          <label data-i18n="login.choose_user">Username</label>
+          <input type="text" name="new_username" placeholder="e.g. mariem123" required/>
+          <label data-i18n="login.password">Password</label>
+          <input type="password" name="new_password" placeholder="Min. 6 characters" required/>
+          <label>Type of Emergency</label>
+          <select name="emergency_type" id="emg-select" onchange="toggleEmgId()"
+            style="width:100%;border:1.5px solid var(--border);border-radius:10px;
+                   padding:12px 14px;font-family:var(--body);font-size:14px;
+                   color:var(--text);outline:none;margin-bottom:16px;background:var(--white);
+                   cursor:pointer;appearance:none;">
+            <option value="">— Select emergency type —</option>
+            {% for t in emergency_types %}
+            <option value="{{ t }}">{{ t }}</option>
+            {% endfor %}
+            <option value="__manual__">I have a Case ID (enter manually)</option>
+          </select>
+ 
+          <!-- Fallback numeric ID — shown only when "manual" is chosen -->
+          <div id="emg-id-wrap" style="display:none;">
+            <label>Emergency Case ID</label>
+            <input type="number" name="emergency_id" id="emg-id-input"
+                   placeholder="Given to you by the officer"
+                   value="1" min="1" max="99"/>
+          </div>
+          <!-- LOCATION PICKER -->
+          <div class="loc-box">
+            <span class="loc-lbl">📍 Emergency Location</span>
+            <div class="loc-btns">
+              <button type="button" class="loc-btn gps" id="gps-btn" onclick="useGPS()">
+                📡 Use My GPS
+              </button>
+              <button type="button" class="loc-btn map-pick" onclick="toggleMap()">
+                🗺 Pick on Map
+              </button>
+            </div>
+            <div class="loc-status" id="loc-status"></div>
+            <div class="map-wrap" id="map-wrap">
+              <div id="pick-map" style="width:100%;height:100%"></div>
+            </div>
+            <div class="map-hint" id="map-hint">
+              👆 Tap the exact emergency location on the map
+            </div>
+            <input type="hidden" name="lat" id="h-lat"/>
+            <input type="hidden" name="lon" id="h-lon"/>
+          </div>
+
+          <button class="btn-primary" id="submit-btn" type="submit" disabled>
+            📍 Set Location First
+          </button>
+        </form>
+        <div class="toggle">
+          <span data-i18n="login.have_acc">Already registered?</span>
+          <a onclick="toggleSignup(false)" data-i18n="login.signin_link">Sign in</a>
+        </div>
+      </div>
+
+    </div><!-- /form-family -->
+  </div><!-- /right -->
+</div><!-- /page -->
+
+<script>
+/* ── Role switcher ── */
+function setRole(role, btn) {
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('form-staff').classList.remove('visible');
+  document.getElementById('form-family').classList.remove('visible');
+  document.getElementById(role === 'family' ? 'form-family' : 'form-staff').classList.add('visible');
+}
+
+/* ── Toggle signup / login ── */
+function toggleSignup(show) {
+  document.getElementById('fam-login').style.display  = show ? 'none'  : 'block';
+  document.getElementById('fam-signup').style.display = show ? 'block' : 'none';
+}
+
+/* ── GPS ── */
+function useGPS() {
+  const btn = document.getElementById('gps-btn');
+  btn.textContent = '⏳ Locating…';
+  btn.disabled = true;
+
+  if (!navigator.geolocation) {
+    showLocErr('GPS not supported by your browser — use the map instead.');
+    btn.textContent = '📡 Use My GPS'; btn.disabled = false;
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      setLoc(pos.coords.latitude, pos.coords.longitude,
+             `📡 GPS: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`);
+      btn.textContent = '✅ GPS Located'; btn.disabled = false;
+    },
+    err => {
+      const msgs = { 1:'Permission denied', 2:'Position unavailable', 3:'Timed out' };
+      showLocErr((msgs[err.code] || 'GPS error') + ' — try picking on the map.');
+      btn.textContent = '📡 Retry GPS'; btn.disabled = false;
+    },
+    { timeout: 10000, enableHighAccuracy: true }
+  );
+}
+
+/* ── Map picker ── */
+let pMap = null, pMarker = null, mapOpen = false;
+
+function toggleMap() {
+  mapOpen = !mapOpen;
+  document.getElementById('map-wrap').classList.toggle('show', mapOpen);
+  document.getElementById('map-hint').classList.toggle('show', mapOpen);
+
+  if (!pMap && mapOpen) {
+    setTimeout(() => {
+      pMap = L.map('pick-map').setView([36.8190, 10.1658], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(pMap);
+
+      pMap.on('click', function(e) {
+        const lat = e.latlng.lat, lon = e.latlng.lng;
+        if (pMarker) {
+          pMarker.setLatLng(e.latlng);
+        } else {
+          pMarker = L.marker(e.latlng, {
+            icon: L.divIcon({
+              className: '',
+              html: `<div style="width:18px;height:18px;background:#E8303A;
+                     border-radius:50%;border:3px solid #fff;
+                     box-shadow:0 2px 10px rgba(232,48,58,.7)"></div>`,
+              iconSize:[18,18], iconAnchor:[9,9]
+            })
+          }).addTo(pMap);
+        }
+        setLoc(lat, lon, `📍 Pinned: ${lat.toFixed(5)}, ${lon.toFixed(5)}`);
+      });
+
+      pMap.invalidateSize();
+    }, 100);
+  }
+}
+
+/* ── Shared helpers ── */
+function setLoc(lat, lon, label) {
+  document.getElementById('h-lat').value = lat;
+  document.getElementById('h-lon').value = lon;
+  const s = document.getElementById('loc-status');
+  s.textContent = label;
+  s.className   = 'loc-status ok';
+  const btn = document.getElementById('submit-btn');
+  btn.disabled    = false;
+  btn.textContent = 'Create Account & Track →';
+}
+
+function showLocErr(msg) {
+  const s = document.getElementById('loc-status');
+  s.textContent = '❌ ' + msg;
+  s.className   = 'loc-status err';
+}
+</script>
+
+<!-- ── Translation system ── -->
+<script src="{{ url_for('static', filename='translations.js') }}"></script>
+<script>
+  // Inject the EN / FR / ع switcher into the fixed div
+  document.getElementById("lang-wrap").appendChild(insertLangSwitcher());
+</script>
+
+</body>
+</html>

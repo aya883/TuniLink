@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Tunis EMS — Live Tracking</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Nunito+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --red:#E8303A; --dark:#0D1B2A; --white:#FFFFFF;
+  --bg:#F4F6F9;  --text:#1A2332; --muted:#7A8C9E; --border:#DDE3EC;
+  --green:#12B76A; --amber:#F59E0B; --blue:#3B82F6;
+  --sora:'Sora',sans-serif; --body:'Nunito Sans',sans-serif;
+  --shadow:0 4px 24px rgba(13,27,42,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--body);background:var(--bg);min-height:100vh;display:flex;flex-direction:column;}
+
+/* NAV */
+nav{background:var(--red);height:58px;padding:0 20px;
+    display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.nav-brand{font-family:var(--sora);font-weight:800;font-size:16px;
+           color:#fff;display:flex;align-items:center;gap:8px;}
+.live-badge{display:flex;align-items:center;gap:6px;font-size:12px;
+            color:rgba(255,255,255,.9);font-weight:600;}
+.live-dot{width:7px;height:7px;background:#fff;border-radius:50%;animation:blink 1.4s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.nav-right{display:flex;align-items:center;gap:14px;}
+.nav-user{font-size:13px;color:rgba(255,255,255,.8);}
+.logout{font-size:12px;color:rgba(255,255,255,.7);text-decoration:none;
+        border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:5px 12px;transition:.2s;}
+.logout:hover{color:#fff;border-color:#fff;}
+
+/* PAGE */
+.page{max-width:500px;margin:0 auto;padding:16px 16px 40px;width:100%;}
+
+/* STATUS BANNER */
+.status-banner{background:var(--white);border-radius:16px;padding:18px;
+               margin-bottom:12px;box-shadow:var(--shadow);
+               display:flex;align-items:center;gap:14px;}
+.s-icon{width:50px;height:50px;border-radius:14px;display:flex;
+        align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+.s-icon.en{background:rgba(232,48,58,.10);}
+.s-title{font-family:var(--sora);font-size:15px;font-weight:700;color:var(--text);}
+.s-sub{font-size:13px;color:var(--muted);margin-top:2px;}
+
+/* ETA CARD */
+.eta-card{background:var(--dark);border-radius:20px;padding:22px 20px;
+          margin-bottom:12px;text-align:center;position:relative;overflow:hidden;}
+.eta-card::before{content:'';position:absolute;width:220px;height:220px;border-radius:50%;
+  border:40px solid rgba(255,255,255,.03);right:-70px;bottom:-70px;}
+.eta-lbl{font-size:11px;font-weight:700;letter-spacing:2px;
+         color:rgba(255,255,255,.4);text-transform:uppercase;margin-bottom:8px;}
+.eta-val{font-family:var(--sora);font-size:60px;font-weight:800;
+         color:#fff;line-height:1;margin-bottom:2px;}
+.eta-unit{font-size:13px;color:rgba(255,255,255,.45);margin-bottom:18px;}
+.eta-bar-bg{background:rgba(255,255,255,.08);border-radius:99px;height:6px;overflow:hidden;}
+.eta-bar{height:100%;background:linear-gradient(90deg,var(--red),var(--amber));
+         border-radius:99px;transition:width 1s linear;}
+.eta-dist{font-size:12px;color:rgba(255,255,255,.4);margin-top:10px;}
+
+/* MAP */
+.map-card{background:var(--white);border-radius:20px;overflow:hidden;
+          box-shadow:var(--shadow);margin-bottom:12px;height:280px;}
+#track-map{width:100%;height:100%;}
+
+/* PINNED LOCATION */
+.loc-card{background:var(--white);border-radius:16px;padding:14px 18px;
+          box-shadow:var(--shadow);margin-bottom:12px;
+          display:flex;align-items:center;gap:12px;}
+.loc-pin{width:38px;height:38px;background:rgba(59,130,246,.1);border-radius:10px;
+         display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.loc-label{font-size:10px;font-weight:700;color:var(--muted);
+           text-transform:uppercase;letter-spacing:.5px;}
+.loc-coords{font-family:var(--sora);font-size:13px;font-weight:600;color:var(--text);margin-top:2px;}
+
+/* INFO CARD */
+.info-card{background:var(--white);border-radius:16px;padding:18px;
+           box-shadow:var(--shadow);margin-bottom:12px;}
+.info-title{font-family:var(--sora);font-size:13px;font-weight:700;
+            color:var(--text);margin-bottom:14px;}
+.info-row{display:flex;justify-content:space-between;align-items:center;
+          padding:9px 0;border-bottom:1px solid var(--border);}
+.info-row:last-child{border:none;}
+.info-key{font-size:12px;color:var(--muted);font-weight:600;}
+.info-val{font-size:13px;font-weight:700;color:var(--text);text-align:right;}
+.info-val.green{color:var(--green);}
+.info-val.red{color:var(--red);}
+.info-val.blue{color:var(--blue);}
+
+/* TIMELINE */
+.tl-card{background:var(--white);border-radius:16px;padding:18px;
+         box-shadow:var(--shadow);margin-bottom:12px;}
+.tl-title{font-family:var(--sora);font-size:13px;font-weight:700;
+          color:var(--text);margin-bottom:16px;}
+.tl-item{display:flex;gap:12px;position:relative;padding-bottom:16px;}
+.tl-item:last-child{padding-bottom:0;}
+.tl-item:not(:last-child)::before{content:'';position:absolute;left:11px;top:26px;
+  bottom:0;width:2px;background:var(--border);}
+.tl-dot{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;
+        justify-content:center;font-size:11px;flex-shrink:0;margin-top:2px;font-weight:800;}
+.tl-dot.done{background:var(--green);color:#fff;}
+.tl-dot.active{background:var(--red);color:#fff;animation:ring 1.5s infinite;}
+@keyframes ring{0%,100%{box-shadow:0 0 0 0 rgba(232,48,58,.5)}50%{box-shadow:0 0 0 7px rgba(232,48,58,0)}}
+.tl-dot.pending{background:var(--border);color:var(--muted);}
+.tl-text{font-size:13px;font-weight:700;color:var(--text);}
+.tl-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* NO AMBULANCE */
+.no-amb{background:var(--white);border-radius:16px;padding:32px;
+        text-align:center;box-shadow:var(--shadow);}
+.no-amb-icon{font-size:48px;margin-bottom:12px;}
+.no-amb-title{font-family:var(--sora);font-size:18px;font-weight:700;
+              color:var(--red);margin-bottom:8px;}
+.no-amb-sub{font-size:14px;color:var(--muted);line-height:1.6;}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">🚑 Live Tracking</div>
+  <div class="nav-right">
+    <div class="live-badge"><div class="live-dot"></div> LIVE</div>
+    <div class="nav-user">{{ user }}</div>
+    <a class="logout" href="/logout">Exit</a>
+  </div>
+</nav>
+
+<div class="page">
+
+{% if assignment and assignment.ambulance %}
+  {% set e   = assignment.emergency %}
+  {% set amb = assignment.ambulance %}
+  {% set eta = assignment.eta %}
+  {% set sev = e.severity | lower %}
+
+  <!-- Status banner -->
+  <div class="status-banner">
+    <div class="s-icon en">🚑</div>
+    <div>
+      <div class="s-title">🟢 Ambulance Dispatched</div>
+      <div class="s-sub">{{ amb.name }} is heading to the emergency location</div>
+    </div>
+  </div>
+
+  <!-- ETA countdown -->
+  <div class="eta-card">
+    <div class="eta-lbl">Estimated Arrival</div>
+    <div class="eta-val" id="eta-display">{{ "%.1f"|format(eta) }}</div>
+    <div class="eta-unit">minutes away</div>
+    <div class="eta-bar-bg">
+      <div class="eta-bar" id="eta-bar" style="width:100%"></div>
+    </div>
+    <div class="eta-dist" id="eta-dist">Calculating distance…</div>
+  </div>
+
+  <!-- Pinned location -->
+  {% if fam_lat and fam_lon %}
+  <div class="loc-card">
+    <div class="loc-pin">📍</div>
+    <div>
+      <div class="loc-label">Your Pinned Emergency Location</div>
+      <div class="loc-coords">{{ "%.5f"|format(fam_lat) }}, {{ "%.5f"|format(fam_lon) }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Live Map -->
+  <div class="map-card">
+    <div id="track-map"></div>
+  </div>
+
+  <!-- Dispatch details -->
+  <div class="info-card">
+    <div class="info-title">🚑 Dispatch Details</div>
+    <div class="info-row">
+      <span class="info-key">Unit</span>
+      <span class="info-val blue">{{ amb.name }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-key">Emergency Type</span>
+      <span class="info-val">{{ e.type }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-key">Severity</span>
+      <span class="info-val {{ 'red' if sev == 'critical' else ('green' if sev == 'low' else '') }}">
+        {{ sev | capitalize }}
+      </span>
+    </div>
+    <div class="info-row">
+      <span class="info-key">ETA</span>
+      <span class="info-val green" id="eta-info">{{ "%.1f"|format(eta) }} min</span>
+    </div>
+    <div class="info-row">
+      <span class="info-key">Destination Hospital</span>
+      <span class="info-val">{{ hospital.name if hospital else 'Charles Nicolle' }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-key">Case ID</span>
+      <span class="info-val">#{{ e.id }}</span>
+    </div>
+  </div>
+
+  <!-- Status timeline -->
+  <div class="tl-card">
+    <div class="tl-title">📋 Status Timeline</div>
+    <div class="tl-item">
+      <div class="tl-dot done">✓</div>
+      <div>
+        <div class="tl-text">Location Received</div>
+        <div class="tl-sub">GPS coordinates matched to nearest emergency</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot done">✓</div>
+      <div>
+        <div class="tl-text">Ambulance Assigned</div>
+        <div class="tl-sub">{{ amb.name }} dispatched by command center</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot active">→</div>
+      <div>
+        <div class="tl-text">En Route</div>
+        <div class="tl-sub">Moving toward emergency location now</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot pending">4</div>
+      <div>
+        <div class="tl-text">On Scene</div>
+        <div class="tl-sub">ETA {{ "%.1f"|format(eta) }} minutes</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot pending">5</div>
+      <div>
+        <div class="tl-text">Transfer to Hospital</div>
+        <div class="tl-sub">{{ hospital.name if hospital else 'Charles Nicolle' }}</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ── Data from Flask ─────────────────────────────────────────────────────
+  const EMG_LAT  = {{ e.lat }};
+  const EMG_LON  = {{ e.lon }};
+  const AMB_LAT  = {{ amb.lat }};
+  const AMB_LON  = {{ amb.lon }};
+  const HOSP_LAT = {{ hospital.lat if hospital else 36.8190 }};
+  const HOSP_LON = {{ hospital.lon if hospital else 10.1658 }};
+  const INIT_ETA = {{ eta }};
+  const HOSP_NAME = "{{ hospital.name if hospital else 'Charles Nicolle' }}";
+
+  // Family pinned location (may be null if old account without GPS)
+  const FAM_LAT = {{ fam_lat if fam_lat else 'null' }};
+  const FAM_LON = {{ fam_lon if fam_lon else 'null' }};
+
+  // ── Build Leaflet map ───────────────────────────────────────────────────
+  const map = L.map('track-map', { zoomControl: true, attributionControl: false });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+  // Emergency icon (pulsing red dot)
+  const emgIcon = L.divIcon({
+    className: '',
+    html: `<div style="width:20px;height:20px;background:#E8303A;border-radius:50%;
+                border:3px solid #fff;box-shadow:0 2px 10px rgba(232,48,58,.7);
+                animation:p 1.4s infinite"></div>
+           <style>@keyframes p{0%,100%{box-shadow:0 0 0 0 rgba(232,48,58,.5)}
+           50%{box-shadow:0 0 0 12px rgba(232,48,58,0)}}</style>`,
+    iconSize: [20, 20], iconAnchor: [10, 10]
+  });
+
+  // Ambulance icon
+  const ambIcon = L.divIcon({
+    className: '',
+    html: `<div style="background:#fff;border:2px solid #E8303A;border-radius:10px;
+                padding:3px 6px;font-size:18px;
+                box-shadow:0 3px 10px rgba(0,0,0,.15);white-space:nowrap">🚑</div>`,
+    iconSize: [36, 30], iconAnchor: [18, 15]
+  });
+
+  // Hospital icon
+  const hospIcon = L.divIcon({
+    className: '',
+    html: `<div style="background:#fff;border:2px solid #3B82F6;border-radius:10px;
+                padding:3px 6px;font-size:18px;
+                box-shadow:0 3px 10px rgba(0,0,0,.15)">🏥</div>`,
+    iconSize: [36, 30], iconAnchor: [18, 15]
+  });
+
+  // Family pin icon
+  const famIcon = L.divIcon({
+    className: '',
+    html: `<div style="background:#fff;border:2px solid #F59E0B;border-radius:10px;
+                padding:3px 6px;font-size:18px;
+                box-shadow:0 3px 10px rgba(0,0,0,.15)">📍</div>`,
+    iconSize: [36, 30], iconAnchor: [18, 15]
+  });
+
+  // Add markers
+  L.marker([EMG_LAT, EMG_LON], { icon: emgIcon }).addTo(map)
+    .bindPopup('<b>🚨 Emergency Location</b>');
+  L.marker([HOSP_LAT, HOSP_LON], { icon: hospIcon }).addTo(map)
+    .bindPopup(`<b>🏥 ${HOSP_NAME}</b>`);
+
+  // Family pinned location (if available)
+  if (FAM_LAT && FAM_LON) {
+    L.marker([FAM_LAT, FAM_LON], { icon: famIcon }).addTo(map)
+      .bindPopup('<b>📍 Your Pinned Location</b>');
+  }
+
+  // Moving ambulance marker
+  const ambMarker = L.marker([AMB_LAT, AMB_LON], { icon: ambIcon }).addTo(map)
+    .bindPopup('<b>🚑 {{ amb.name }}</b><br>En route to emergency');
+
+  // Dashed route line (ambulance → emergency)
+  const routeLine = L.polyline([[AMB_LAT, AMB_LON], [EMG_LAT, EMG_LON]], {
+    color: '#E8303A', weight: 3, opacity: .7, dashArray: '9 6'
+  }).addTo(map);
+
+  // Fit map to all points
+  const bounds = L.latLngBounds([
+    [AMB_LAT, AMB_LON], [EMG_LAT, EMG_LON], [HOSP_LAT, HOSP_LON]
+  ]);
+  if (FAM_LAT && FAM_LON) bounds.extend([FAM_LAT, FAM_LON]);
+  map.fitBounds(bounds, { padding: [30, 30] });
+
+  // ── Haversine ───────────────────────────────────────────────────────────
+  function haversine(la1, lo1, la2, lo2) {
+    const R = 6371, r = Math.PI / 180;
+    const dLa = (la2-la1)*r, dLo = (lo2-lo1)*r;
+    const a = Math.sin(dLa/2)**2 + Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(dLo/2)**2;
+    return R * 2 * Math.asin(Math.sqrt(a));
+  }
+
+  // ── Animate ambulance ───────────────────────────────────────────────────
+  const STEP_MS = 2000;   // update every 2 seconds
+  const STEPS   = Math.max(Math.ceil((INIT_ETA * 60) / (STEP_MS / 1000)), 10);
+  let step = 0;
+
+  const totalDist = haversine(AMB_LAT, AMB_LON, EMG_LAT, EMG_LON);
+  document.getElementById('eta-dist').textContent =
+    `Total distance: ${totalDist.toFixed(2)} km`;
+
+  const timer = setInterval(() => {
+    step++;
+
+    if (step >= STEPS) {
+      clearInterval(timer);
+      ambMarker.setLatLng([EMG_LAT, EMG_LON]);
+      document.getElementById('eta-display').textContent = '0.0';
+      document.getElementById('eta-info').textContent    = 'Arrived!';
+      document.getElementById('eta-bar').style.width     = '0%';
+      document.getElementById('eta-dist').textContent    = '🟢 Ambulance on scene';
+      return;
+    }
+
+    const t   = step / STEPS;
+    const lat = AMB_LAT + (EMG_LAT - AMB_LAT) * t;
+    const lon = AMB_LON + (EMG_LON - AMB_LON) * t;
+
+    // Move ambulance marker
+    ambMarker.setLatLng([lat, lon]);
+    // Shrink route line
+    routeLine.setLatLngs([[lat, lon], [EMG_LAT, EMG_LON]]);
+
+    // Update ETA display
+    const curEta = INIT_ETA * (1 - t);
+    document.getElementById('eta-display').textContent = curEta.toFixed(1);
+    document.getElementById('eta-info').textContent    = curEta.toFixed(1) + ' min';
+    document.getElementById('eta-bar').style.width     = ((1 - t) * 100) + '%';
+
+    // Update distance remaining
+    const remDist = haversine(lat, lon, EMG_LAT, EMG_LON);
+    document.getElementById('eta-dist').textContent =
+      `Distance remaining: ${remDist.toFixed(2)} km`;
+
+  }, STEP_MS);
+</script>
+
+{% else %}
+  <!-- No ambulance assigned -->
+  <div class="status-banner" style="margin-top:6px;">
+    <div class="s-icon" style="background:rgba(245,158,11,.1)">⚠️</div>
+    <div>
+      <div class="s-title">Searching for nearest unit…</div>
+      <div class="s-sub">Please stay on this page</div>
+    </div>
+  </div>
+  <div class="no-amb">
+    <div class="no-amb-icon">🚨</div>
+    <div class="no-amb-title">No Ambulance Matched Yet</div>
+    <div class="no-amb-sub">
+      All units are currently responding to other emergencies.<br>
+      Your case is queued. For urgent help call <strong>197</strong>.
+    </div>
+  </div>
+{% endif %}
+
+</div><!-- /page -->
+</body>
+<script src="{{ url_for('static', filename='translations.js') }}"></script>
+</html>

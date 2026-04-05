@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Tunis EMS — Command Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:ital,wght@0,300;0,400;0,600;0,700;0,900;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #070b0f;
+    --surface:  #0c141e;
+    --card:     #101a26;
+    --border:   #182840;
+    --red:      #e8303a;
+    --red-glow: rgba(232,48,58,0.18);
+    --amber:    #f5a623;
+    --green:    #1ed97a;
+    --blue:     #2e9cff;
+    --text:     #b8ccd8;
+    --muted:    #3d5568;
+    --white:    #e8f0f8;
+    --mono:     'Share Tech Mono', monospace;
+    --sans:     'Barlow', sans-serif;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Top nav ─────────────────────────────── */
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 900;
+    font-size: 17px;
+    color: var(--white);
+    letter-spacing: -0.3px;
+  }
+  .nav-brand .pill {
+    background: var(--red);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    padding: 3px 8px;
+    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+  }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+  }
+  .live-dot {
+    width: 7px; height: 7px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: blink 1.4s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  .nav-user {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .nav-user span { color: var(--amber); }
+
+  .logout-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-decoration: none;
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .logout-btn:hover { color: var(--red); border-color: var(--red); }
+
+  /* ── Main layout ─────────────────────────── */
+  .shell {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 0;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* ── Sidebar ─────────────────────────────── */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    grid-row: 1 / 3;
+  }
+
+  .section {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 20px;
+  }
+  .section:last-child { border-bottom: none; }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Stat cards ──────────────────────────── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 14px 12px;
+    position: relative;
+    overflow: hidden;
+    animation: fade-in 0.5s ease both;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .stat-card.red::before   { background: var(--red); }
+  .stat-card.amber::before { background: var(--amber); }
+  .stat-card.green::before { background: var(--green); }
+  .stat-card.blue::before  { background: var(--blue); }
+
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--white);
+    line-height: 1;
+  }
+  .stat-card.red   .stat-value { color: var(--red); }
+  .stat-card.amber .stat-value { color: var(--amber); }
+  .stat-card.green .stat-value { color: var(--green); }
+  .stat-card.blue  .stat-value { color: var(--blue); }
+
+  .stat-unit {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* ── Assignment list ─────────────────────── */
+  .assignment-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 3px solid transparent;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    animation: slide-in 0.4s ease both;
+  }
+  .assignment-item.critical { border-left-color: var(--red); }
+  .assignment-item.high     { border-left-color: var(--amber); }
+  .assignment-item.medium   { border-left-color: #2e9cff; }
+  .assignment-item.low      { border-left-color: var(--green); }
+  .assignment-item.unassigned { border-left-color: var(--muted); opacity: 0.6; }
+
+  @keyframes slide-in {
+    from { opacity:0; transform: translateX(-10px); }
+    to   { opacity:1; transform: translateX(0); }
+  }
+
+  .assign-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 5px;
+  }
+  .assign-id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .severity-tag {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 2px;
+  }
+  .severity-tag.critical { background: rgba(232,48,58,0.2); color: var(--red); }
+  .severity-tag.high     { background: rgba(245,166,35,0.2); color: var(--amber); }
+  .severity-tag.medium   { background: rgba(46,156,255,0.2); color: #2e9cff; }
+  .severity-tag.low      { background: rgba(30,217,122,0.2); color: var(--green); }
+
+  .assign-type {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 4px;
+  }
+
+  .assign-bottom {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .assign-amb { color: var(--blue); }
+  .assign-eta { color: var(--green); }
+  .assign-none { color: var(--red); }
+
+  /* ── Map area ────────────────────────────── */
+  .map-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .map-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .map-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .map-meta span { color: var(--amber); margin-right: 16px; }
+
+  #map-frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: var(--bg);
+    flex: 1;
+    display: block;
+  }
+
+  .map-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  /* ── Hospital list ───────────────────────── */
+  .hosp-item, .amb-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .hosp-item:last-child, .amb-item:last-child { border-bottom: none; }
+
+  .hosp-icon {
+    width: 28px; height: 28px;
+    background: rgba(46,156,255,0.12);
+    border: 1px solid rgba(46,156,255,0.25);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0;
+  }
+  .amb-icon {
+    width: 28px; height: 28px;
+    background: rgba(232,48,58,0.12);
+    border: 1px solid rgba(232,48,58,0.25);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0;
+  }
+
+  .hosp-name {
+    color: var(--white);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .hosp-coord {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .amb-name { color: var(--white); font-size: 12px; font-weight: 600; }
+  .amb-status {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--green);
+  }
+
+  /* network info */
+  .net-info {
+    display: flex;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .net-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    color: var(--text);
+  }
+  .net-chip b { color: var(--amber); }
+
+  @keyframes fade-in {
+    from { opacity:0; }
+    to   { opacity:1; }
+  }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ── Nav ── -->
+<nav>
+  <div class="nav-brand">
+    🚑 TUNIS EMS
+    <span class="pill">COMMAND</span>
+  </div>
+  <div class="nav-right">
+    <div class="live-badge"><div class="live-dot"></div> LIVE</div>
+    <div class="nav-user">OPERATOR: <span>{{ user | upper }}</span></div>
+    <a class="logout-btn" href="/logout">LOGOUT</a>
+  </div>
+</nav>
+
+<!-- ── Shell ── -->
+<div class="shell">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+
+    <!-- Stats -->
+    <div class="section">
+      <div class="section-title">Situation Overview</div>
+      <div class="stats-grid">
+        <div class="stat-card red">
+          <div class="stat-label">Emergencies</div>
+          <div class="stat-value">{{ stats.total }}</div>
+          <div class="stat-unit">ACTIVE</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-label">Unassigned</div>
+          <div class="stat-value">{{ stats.unassigned }}</div>
+          <div class="stat-unit">WAITING</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Dispatched</div>
+          <div class="stat-value">{{ stats.assigned }}</div>
+          <div class="stat-unit">EN ROUTE</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">Avg ETA</div>
+          <div class="stat-value">{{ stats.avg_eta }}</div>
+          <div class="stat-unit">MINUTES</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Network info -->
+    <div class="section">
+      <div class="section-title">Road Network</div>
+      <div class="net-info">
+        <div class="net-chip"><b>{{ nodes }}</b> nodes</div>
+        <div class="net-chip"><b>{{ edges }}</b> edges</div>
+        <div class="net-chip"><b>Tunis</b> city</div>
+      </div>
+    </div>
+
+    <!-- Assignments -->
+    <div class="section" style="flex:1">
+      <div class="section-title">Dispatch Log</div>
+      {% for a in assignments %}
+        {% set e   = a.emergency %}
+        {% set amb = a.ambulance %}
+        {% set sev = e.severity | lower %}
+        <div class="assignment-item {{ sev if amb else 'unassigned' }}">
+          <div class="assign-top">
+            <span class="assign-id">#{{ e.id }}</span>
+            <span class="severity-tag {{ sev }}">{{ sev }}</span>
+          </div>
+          <div class="assign-type">{{ e.type }}</div>
+          <div class="assign-bottom">
+            {% if amb %}
+              <span class="assign-amb">🚑 {{ amb.name }}</span>
+              <span class="assign-eta">ETA {{ "%.1f"|format(a.eta) }} min</span>
+            {% else %}
+              <span class="assign-none">⚠ No unit available</span>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Hospitals -->
+    <div class="section">
+      <div class="section-title">Hospitals ({{ hospitals | length }})</div>
+      {% for h in hospitals %}
+      <div class="hosp-item">
+        <div class="hosp-icon">🏥</div>
+        <div>
+          <div class="hosp-name">{{ h.name }}</div>
+          <div class="hosp-coord">{{ "%.4f"|format(h.lat) }}, {{ "%.4f"|format(h.lon) }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Ambulances -->
+    <div class="section">
+      <div class="section-title">Fleet ({{ ambulances | length }})</div>
+      {% for amb in ambulances %}
+      <div class="amb-item">
+        <div class="amb-icon">🚑</div>
+        <div>
+          <div class="amb-name">{{ amb.name }}</div>
+          <div class="amb-status">● AVAILABLE</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+  </aside>
+
+  <!-- ── Map area ── -->
+  <div class="map-container">
+    <div class="map-header">
+      <div class="map-title">
+        📡 LIVE MAP VIEW — TUNIS METROPOLITAN AREA
+      </div>
+      <div class="map-meta">
+        <span>{{ hospitals | length }} hospitals</span>
+        <span>{{ ambulances | length }} units</span>
+        <span>{{ stats.assigned }} active routes</span>
+      </div>
+    </div>
+    <iframe id="map-frame" src="/map" title="Tunis EMS Live Map"></iframe>
+  </div>
+
+</div><!-- /shell -->
+
+<script>
+  // Auto-refresh the map iframe every 60 seconds
+  setInterval(() => {
+    const f = document.getElementById('map-frame');
+    f.src = f.src;
+  }, 60000);
+</script>
+
+</body>
+<script src="{{ url_for('static', filename='translations.js') }}"></script>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Tunis EMS — Hospital Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Nunito+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#E8303A;--dark:#0D1B2A;--bg:#F4F6F9;--white:#FFFFFF;
+  --text:#1A2332;--muted:#7A8C9E;--border:#DDE3EC;
+  --green:#12B76A;--amber:#F59E0B;--blue:#3B82F6;
+  --sora:'Sora',sans-serif;--body:'Nunito Sans',sans-serif;
+  --shadow:0 2px 12px rgba(13,27,42,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--body);background:var(--bg);color:var(--text);min-height:100vh;}
+
+nav{background:var(--white);border-bottom:1px solid var(--border);height:60px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;box-shadow:var(--shadow);}
+.nav-brand{font-family:var(--sora);font-weight:800;font-size:17px;color:var(--text);display:flex;align-items:center;gap:10px;}
+.nav-pill{background:var(--blue);color:#fff;font-size:9px;font-weight:700;letter-spacing:2px;padding:3px 9px;border-radius:20px;text-transform:uppercase;}
+.nav-right{display:flex;align-items:center;gap:16px;}
+.nav-user{font-size:13px;color:var(--muted);}
+.nav-user b{color:var(--text);font-weight:700;}
+.logout{font-size:12px;color:var(--muted);text-decoration:none;border:1.5px solid var(--border);border-radius:8px;padding:6px 14px;font-weight:600;transition:.2s;}
+.logout:hover{color:var(--red);border-color:var(--red);}
+
+.main{max-width:1100px;margin:0 auto;padding:32px 24px;}
+
+.page-title{font-family:var(--sora);font-size:26px;font-weight:800;color:var(--text);margin-bottom:4px;letter-spacing:-.3px;}
+.page-sub{font-size:14px;color:var(--muted);margin-bottom:28px;}
+
+/* Alert banner */
+.alert-bar{background:rgba(232,48,58,.07);border:1.5px solid rgba(232,48,58,.2);border-radius:14px;padding:14px 20px;display:flex;align-items:center;gap:14px;margin-bottom:24px;}
+.alert-dot{width:10px;height:10px;background:var(--red);border-radius:50%;animation:pulse 1.4s infinite;flex-shrink:0;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.alert-text{font-size:14px;font-weight:600;color:var(--red);}
+.alert-sub{font-size:12px;color:var(--muted);margin-top:1px;}
+
+/* Summary stats */
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px;}
+.s-card{background:var(--white);border-radius:16px;padding:20px;box-shadow:var(--shadow);border-top:3px solid;}
+.s-card.r{border-color:var(--red);} .s-card.g{border-color:var(--green);} .s-card.a{border-color:var(--amber);} .s-card.b{border-color:var(--blue);}
+.s-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;}
+.s-val{font-family:var(--sora);font-size:34px;font-weight:800;line-height:1;}
+.s-card.r .s-val{color:var(--red);} .s-card.g .s-val{color:var(--green);} .s-card.a .s-val{color:var(--amber);} .s-card.b .s-val{color:var(--blue);}
+.s-unit{font-size:11px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.5px;}
+
+/* Two col layout */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+
+.card{background:var(--white);border-radius:16px;padding:22px;box-shadow:var(--shadow);}
+.card-title{font-family:var(--sora);font-size:15px;font-weight:700;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+
+/* Incoming patients */
+.patient-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);animation:fadein .4s ease both;}
+.patient-item:last-child{border:none;}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.p-sev{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.p-sev.critical{background:rgba(232,48,58,.1);} .p-sev.moderate{background:rgba(245,158,11,.1);} .p-sev.low{background:rgba(18,183,106,.1);}
+.p-info{flex:1;}
+.p-type{font-size:13px;font-weight:700;color:var(--text);}
+.p-detail{font-size:11px;color:var(--muted);margin-top:2px;}
+.p-eta{text-align:right;}
+.p-eta-val{font-family:var(--sora);font-size:14px;font-weight:700;color:var(--blue);}
+.p-eta-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.p-none{font-size:13px;color:var(--muted);padding:12px 0;}
+
+/* Hospital resource cards */
+.hosp-card{border:1.5px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;}
+.hosp-card:last-child{margin:0;}
+.hc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;}
+.hc-name{font-size:14px;font-weight:700;color:var(--text);}
+.hc-tag{font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px;}
+.hc-tag.urban{background:rgba(59,130,246,.1);color:var(--blue);}
+.hc-tag.regional{background:rgba(245,158,11,.1);color:var(--amber);}
+.beds-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.beds-bar{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
+.beds-fill{height:100%;border-radius:3px;}
+.beds-fill.ok{background:var(--green);} .beds-fill.warn{background:var(--amber);} .beds-fill.crit{background:var(--red);}
+.beds-text{font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;}
+.equip-row{display:flex;flex-wrap:wrap;gap:5px;}
+.equip-tag{font-size:10px;font-weight:600;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:3px 8px;color:var(--muted);}
+
+/* Ambulance fleet */
+.fleet-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.fleet-item:last-child{border:none;}
+.fleet-ico{width:34px;height:34px;background:rgba(232,48,58,.08);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.fleet-name{font-size:13px;font-weight:700;color:var(--text);}
+.fleet-loc{font-size:11px;color:var(--muted);}
+.fleet-status{margin-left:auto;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;}
+.fleet-status.ok{background:rgba(18,183,106,.1);color:var(--green);}
+
+/* Missing resources form */
+.res-form{background:var(--white);border-radius:16px;padding:22px;box-shadow:var(--shadow);margin-bottom:24px;border-top:3px solid var(--red);}
+.res-form-title{font-family:var(--sora);font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:8px;}
+.res-form-sub{font-size:13px;color:var(--muted);margin-bottom:18px;}
+.res-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:18px;}
+.res-check{display:flex;align-items:center;gap:10px;background:var(--light);border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;cursor:pointer;transition:.2s;user-select:none;}
+.res-check:hover{border-color:var(--red);}
+.res-check.selected{background:rgba(232,48,58,.06);border-color:var(--red);}
+.res-check input { 
+  display: none; 
+  pointer-events: none;  /* prevent double-fire */
+}
+.res-check-box{width:18px;height:18px;border-radius:5px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.2s;}
+.res-check.selected .res-check-box{background:var(--red);border-color:var(--red);color:#fff;}
+.res-check-label{font-size:13px;font-weight:600;color:var(--text);}
+.res-save-btn{background:var(--red);color:#fff;border:none;border-radius:10px;padding:12px 28px;font-family:var(--sora);font-size:14px;font-weight:700;cursor:pointer;transition:.2s;}
+.res-save-btn:hover{background:#C8242D;}
+.res-status{display:none;margin-top:12px;font-size:13px;font-weight:600;padding:10px 14px;border-radius:8px;}
+.res-status.ok{background:rgba(18,183,106,.1);color:var(--green);}
+.res-status.err{background:rgba(232,48,58,.1);color:var(--red);}
+.missing-badge{display:inline-block;background:rgba(232,48,58,.1);color:var(--red);font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;border:1px solid rgba(232,48,58,.2);}
+.available-badge{display:inline-block;background:rgba(18,183,106,.1);color:var(--green);font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;}
+
+@media(max-width:700px){.summary{grid-template-columns:1fr 1fr;}.cols{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-brand">🚑 Tunis EMS <span class="nav-pill">HOSPITAL</span></div>
+  <div class="nav-right">
+    <div class="nav-user">Logged in as <b>{{ user }}</b></div>
+    <a class="logout" href="/logout">Logout</a>
+  </div>
+  <div class="nav-light" id="lang-wrap"></div>
+</nav>
+
+<div class="main"><div
+  <div class="page-title" data-i18n="hosp.title">Hospital Resources</div>
+  <div class="page-sub">Real-time capacity, incoming patients & equipment status</div>
+  <div class="page-sub"      data-i18n="hosp.sub">Real-time capacity...</div>
+    <div class="res-form-title" data-i18n="hosp.missing_title">Report Today's...</div>
+    <button class="res-save-btn" data-i18n="hosp.save_report">Save Today's Report</button>
+    <a class="logout"          data-i18n="nav.logout" href="/logout">Logout</a>
+
+  <!-- ── Daily Missing Resources Form ── -->
+  <div class="res-form">
+    <div class="res-form-title">⚠️ Report Today's Missing Resources</div>
+    <div class="res-form-sub">
+      Check every item your hospital <strong>does NOT have available today</strong>.
+      This updates automatically — submit every morning.
+      {% if missing_resources %}
+        <br><span style="color:var(--red);font-weight:700;">Currently missing: {{ missing_resources | join(', ') }}</span>
+      {% else %}
+        <br><span style="color:var(--green);font-weight:700;">✓ No missing resources reported today.</span>
+      {% endif %}
+    </div>
+
+    <div class="res-grid">
+      {% for resource in all_resources %}
+      <label class="res-check {% if resource in missing_resources %}selected{% endif %}"
+             >
+        <input type="checkbox" onchange="toggleRes(this.closest('label'))" value="{{ resource }}"
+               {% if resource in missing_resources %}checked{% endif %}/>
+        <div class="res-check-box">{% if resource in missing_resources %}✓{% endif %}</div>
+        <span class="res-check-label">{{ resource }}</span>
+      </label>
+      {% endfor %}
+    </div>
+
+    <button class="res-save-btn" onclick="saveResources()">Save Today's Report</button>
+    <div class="res-status" id="res-status"></div>
+  </div>
+
+  {% if stats.assigned > 0 %}
+  <div class="alert-bar">
+    <div class="alert-dot"></div>
+    <div>
+      <div class="alert-text">{{ stats.assigned }} ambulance{{ 's' if stats.assigned > 1 }} en route — prepare receiving teams</div>
+      <div class="alert-sub">Average ETA: {{ stats.avg_eta }} minutes</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="summary">
+    <div class="s-card r"><div class="s-label">Incoming Patients</div><div class="s-val">{{ stats.assigned }}</div><div class="s-unit">En Route</div></div>
+    <div class="s-card a"><div class="s-label">Unassigned</div><div class="s-val">{{ stats.unassigned }}</div><div class="s-unit">Pending</div></div>
+    <div class="s-card g"><div class="s-label">Ambulances</div><div class="s-val">{{ stats.ambulances }}</div><div class="s-unit">In Fleet</div></div>
+    <div class="s-card b"><div class="s-label">Avg ETA</div><div class="s-val">{{ stats.avg_eta }}</div><div class="s-unit">Minutes</div></div>
+  </div>
+
+  <div class="cols">
+
+    <!-- Incoming patients -->
+    <div class="card">
+      <div class="card-title">🚨 Incoming Patients</div>
+      {% set has_patient = [] %}
+      {% for a in assignments %}
+        {% if a.ambulance %}
+          {% set _ = has_patient.append(1) %}
+          {% set e = a.emergency %}{% set sev = e.severity | lower %}
+          <div class="patient-item">
+            <div class="p-sev {{ sev }}">
+              {% if sev == 'critical' %}🔴{% elif sev == 'moderate' %}🟠{% else %}🟢{% endif %}
+            </div>
+            <div class="p-info">
+              <div class="p-type">{{ e.type }}</div>
+              <div class="p-detail">{{ a.ambulance.name }} · Case #{{ e.id }}</div>
+            </div>
+            <div class="p-eta">
+              <div class="p-eta-val">{{ "%.1f"|format(a.eta) }}m</div>
+              <div class="p-eta-label">ETA</div>
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+      {% if not has_patient %}
+        <div class="p-none">No patients currently en route.</div>
+      {% endif %}
+    </div>
+
+    <!-- Hospital capacities -->
+    <div class="card">
+      <div class="card-title">🏥 Hospital Capacity</div>
+      {% set equipments = ['MRI', 'ICU', 'Surgery', 'Blood Bank', 'Cardio', 'Neuro'] %}
+      {% for h in hospitals %}
+        {% set beds_used = [3,1,2,1] %}
+        {% set cap = h.capacity %}
+        {% set used = (cap * 0.7) | int %}
+        {% set free = cap - used %}
+        {% set pct = (used / cap * 100) | int %}
+        {% set fill_class = 'crit' if pct > 85 else ('warn' if pct > 60 else 'ok') %}
+        <div class="hosp-card">
+          <div class="hc-top">
+            <div class="hc-name">{{ h.name }}</div>
+            <div class="hc-tag urban">Urban</div>
+          </div>
+          <div class="beds-row">
+            <div class="beds-bar"><div class="beds-fill {{ fill_class }}" style="width:{{ pct }}%"></div></div>
+            <div class="beds-text">{{ free }}/{{ cap }} beds free</div>
+          </div>
+          <div class="equip-row">
+            {% for eq in equipments %}
+              {% if eq in missing_resources %}
+                <span class="missing-badge">✗ {{ eq }}</span>
+              {% else %}
+                <span class="available-badge">✓ {{ eq }}</span>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Ambulance fleet -->
+    <div class="card">
+      <div class="card-title">🚑 Ambulance Fleet</div>
+      {% for amb in ambulances %}
+      <div class="fleet-item">
+        <div class="fleet-ico">🚑</div>
+        <div>
+          <div class="fleet-name">{{ amb.name }}</div>
+          <div class="fleet-loc">{{ "%.4f"|format(amb.lat) }}, {{ "%.4f"|format(amb.lon) }}</div>
+        </div>
+        <div class="fleet-status ok">● Available</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Map preview -->
+    <div class="card" style="padding:0;overflow:hidden;min-height:300px;">
+      <iframe src="/map" style="width:100%;height:100%;border:none;min-height:300px;" title="Map"></iframe>
+    </div>
+
+  </div>
+</div>
+<script>
+function toggleRes(el) {
+  el.classList.toggle('selected');
+  const cb  = el.querySelector('input[type=checkbox]');
+  const box = el.querySelector('.res-check-box');
+  cb.checked = el.classList.contains('selected');
+  box.textContent = cb.checked ? '✓' : '';
+}
+
+async function saveResources() {
+  const checked = [...document.querySelectorAll('.res-check input:checked')]
+                    .map(cb => cb.value);
+  const status  = document.getElementById('res-status');
+  status.style.display = 'none';
+
+  try {
+    const r = await fetch('/api/hospital/resources', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ missing: checked }),
+    });
+    const data = await r.json();
+    if (r.ok) {
+      status.className  = 'res-status ok';
+      status.textContent = checked.length === 0
+        ? '✓ All resources marked as available for today.'
+        : `✓ Saved — Missing today: ${checked.join(', ')}`;
+    } else {
+      status.className  = 'res-status err';
+      status.textContent = '✗ Error: ' + (data.error || 'Unknown error');
+    }
+  } catch(e) {
+    status.className  = 'res-status err';
+    status.textContent = '✗ Network error — please try again.';
+  }
+  status.style.display = 'block';
+}
+</script>
+</body>
+<script src="{{ url_for('static', filename='translations.js') }}"></script>
+</html>

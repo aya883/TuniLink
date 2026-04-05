@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Road Incidents — Tunis EMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Nunito+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --red:#E8303A; --dark:#0D1B2A; --white:#FFFFFF;
+  --bg:#F4F6F9;  --text:#1A2332; --muted:#7A8C9E; --border:#DDE3EC;
+  --green:#12B76A; --amber:#F59E0B; --blue:#3B82F6; --purple:#8B5CF6;
+  --sora:'Sora',sans-serif; --body:'Nunito Sans',sans-serif;
+  --shadow:0 4px 24px rgba(13,27,42,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--body);background:var(--bg);min-height:100vh;display:flex;flex-direction:column;}
+
+/* NAV */
+nav{background:var(--red);height:58px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.nav-brand{font-family:var(--sora);font-weight:800;font-size:16px;color:#fff;display:flex;align-items:center;gap:8px;}
+.nav-links{display:flex;gap:8px;align-items:center;}
+.nav-link{font-size:12px;color:rgba(255,255,255,.75);text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:5px 12px;transition:.2s;}
+.nav-link:hover,.nav-link.active{color:#fff;border-color:#fff;background:rgba(255,255,255,.1);}
+.nav-user{font-size:12px;color:rgba(255,255,255,.6);margin-right:4px;}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:420px 1fr;gap:0;flex:1;height:calc(100vh - 58px);}
+
+/* LEFT PANEL */
+.panel{background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.panel-header{padding:20px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.panel-title{font-family:var(--sora);font-size:16px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:8px;}
+.panel-sub{font-size:12px;color:var(--muted);margin-top:3px;}
+
+/* FORM */
+.form-wrap{padding:16px 20px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.form-row{margin-bottom:12px;}
+label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;display:block;margin-bottom:5px;}
+input,select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;font-family:var(--body);font-size:13px;color:var(--text);background:var(--bg);transition:.2s;outline:none;}
+input:focus,select:focus,textarea:focus{border-color:var(--red);background:#fff;}
+textarea{resize:vertical;min-height:64px;}
+
+.coords-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.coords-hint{font-size:11px;color:var(--muted);margin-top:4px;}
+
+/* Type selector */
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.type-btn{padding:10px 8px;border:1.5px solid var(--border);border-radius:10px;cursor:pointer;text-align:center;transition:.2s;background:var(--bg);}
+.type-btn:hover{border-color:var(--red);background:#fff;}
+.type-btn.selected{border-color:var(--red);background:rgba(232,48,58,.06);}
+.type-btn .icon{font-size:20px;display:block;margin-bottom:4px;}
+.type-btn .label{font-size:11px;font-weight:700;color:var(--text);}
+.type-btn .sub{font-size:10px;color:var(--muted);}
+
+/* Submit */
+.btn-report{width:100%;padding:13px;background:var(--red);color:#fff;border:none;border-radius:12px;font-family:var(--sora);font-size:14px;font-weight:700;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn-report:hover{background:#c9252e;transform:translateY(-1px);}
+.btn-report:active{transform:none;}
+.btn-report:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+
+/* Incident list */
+.list-wrap{flex:1;overflow-y:auto;padding:12px 16px;}
+.list-header{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
+.badge{background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;}
+.badge.green{background:var(--green);}
+
+.inc-card{background:var(--bg);border-radius:12px;padding:13px 14px;margin-bottom:8px;border:1.5px solid var(--border);transition:.2s;cursor:pointer;}
+.inc-card:hover{border-color:var(--red);background:#fff;}
+.inc-card.resolved{opacity:.45;border-style:dashed;}
+.inc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.inc-type{display:flex;align-items:center;gap:6px;}
+.inc-icon{font-size:16px;}
+.inc-name{font-size:13px;font-weight:700;color:var(--text);}
+.inc-desc{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.4;}
+.inc-meta{font-size:10px;color:var(--muted);margin-top:6px;display:flex;gap:10px;}
+.inc-meta span{display:flex;align-items:center;gap:3px;}
+
+.chip{display:inline-block;font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;text-transform:uppercase;}
+.chip.road_closed{background:rgba(232,48,58,.1);color:var(--red);}
+.chip.construction{background:rgba(245,158,11,.12);color:#B45309;}
+.chip.flooded{background:rgba(59,130,246,.1);color:var(--blue);}
+.chip.damaged{background:rgba(139,92,246,.1);color:var(--purple);}
+.chip.resolved{background:rgba(18,183,106,.1);color:var(--green);}
+
+.btn-resolve{font-size:11px;font-weight:700;color:var(--green);border:1.5px solid var(--green);background:none;border-radius:8px;padding:4px 10px;cursor:pointer;transition:.2s;flex-shrink:0;}
+.btn-resolve:hover{background:rgba(18,183,106,.08);}
+
+.empty{text-align:center;padding:32px 20px;color:var(--muted);}
+.empty-icon{font-size:36px;margin-bottom:8px;}
+.empty-text{font-size:13px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--dark);color:#fff;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none;z-index:9999;display:flex;align-items:center;gap:8px;}
+.toast.show{opacity:1;transform:none;}
+.toast.success{border-left:4px solid var(--green);}
+.toast.error{border-left:4px solid var(--red);}
+
+/* MAP */
+#inc-map{width:100%;height:100%;}
+.map-hint{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(13,27,42,.85);color:#fff;font-size:12px;font-weight:600;padding:8px 16px;border-radius:99px;pointer-events:none;z-index:500;white-space:nowrap;}
+.map-wrap{position:relative;flex:1;}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">🚧 Road Incident Hub</div>
+  <div class="nav-links">
+    <span class="nav-user">{{ user }}</span>
+    <a class="nav-link" href="/dispatcher">← Dashboard</a>
+    <a class="nav-link" href="/logout">Exit</a>
+  </div>
+</nav>
+<nav>
+  <div class="nav-brand" data-i18n="nav.brand">Tunis EMS</div>
+  <div class="nav-right" style="display:flex;align-items:center;gap:12px;">
+    <!-- existing nav content -->
+    <div class="nav-dark" id="lang-wrap"></div>  <!-- 👈 add this -->
+  </div>
+</nav>
+<script>
+  document.getElementById("lang-wrap").appendChild(insertLangSwitcher());
+</script>
+
+<div class="layout">
+
+  <!-- ── LEFT: Form + List ── -->
+  <div class="panel">
+
+    <div class="panel-header">
+      <div class="panel-title">🚧 Report a Road Problem</div>
+      <div class="panel-sub">Click the map to pin the location, then fill in the details</div>
+    </div>
+
+    <div class="form-wrap">
+
+      <!-- Type selector -->
+      <div class="form-row">
+        <label>Incident Type</label>
+        <div class="type-grid">
+          <div class="type-btn selected" data-type="road_closed" onclick="selectType(this)">
+            <span class="icon">🚫</span>
+            <span class="label">Road Closed</span>
+            <span class="sub">Fully blocked</span>
+          </div>
+          <div class="type-btn" data-type="construction" onclick="selectType(this)">
+            <span class="icon">🏗️</span>
+            <span class="label">Construction</span>
+            <span class="sub">Works in progress</span>
+          </div>
+          <div class="type-btn" data-type="flooded" onclick="selectType(this)">
+            <span class="icon">🌊</span>
+            <span class="label">Flooded</span>
+            <span class="sub">Water on road</span>
+          </div>
+          <div class="type-btn" data-type="damaged" onclick="selectType(this)">
+            <span class="icon">⚠️</span>
+            <span class="label">Damaged</span>
+            <span class="sub">Broken surface</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Coordinates (auto-filled by map click) -->
+      <div class="form-row">
+        <label>Location (click map to set)</label>
+        <div class="coords-row">
+          <input type="number" id="lat" placeholder="Latitude" step="any" readonly/>
+          <input type="number" id="lon" placeholder="Longitude" step="any" readonly/>
+        </div>
+        <div class="coords-hint" id="coords-hint">👆 Click anywhere on the map to pin the problem location</div>
+      </div>
+
+      <!-- Description -->
+      <div class="form-row">
+        <label>Description</label>
+        <textarea id="desc" placeholder="e.g. Avenue Bourguiba blocked by accident near Bab Bhar…"></textarea>
+      </div>
+
+      <button class="btn-report" id="submit-btn" onclick="submitIncident()" disabled>
+        🚧 Report Incident
+      </button>
+    </div>
+
+    <!-- Active incidents list -->
+    <div class="list-wrap">
+      <div class="list-header">
+        <span>Active Incidents</span>
+        <span class="badge" id="active-count">0</span>
+      </div>
+      <div id="inc-list"><div class="empty"><div class="empty-icon">✅</div><div class="empty-text">No incidents reported — roads are clear</div></div></div>
+
+      <!-- Resolved section -->
+      <div class="list-header" style="margin-top:16px;">
+        <span>Resolved Today</span>
+        <span class="badge green" id="resolved-count">0</span>
+      </div>
+      <div id="res-list"></div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT: Map ── -->
+  <div class="map-wrap">
+    <div class="map-hint" id="map-hint">📍 Click to drop an incident pin</div>
+    <div id="inc-map"></div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+let selectedType = "road_closed";
+let pinMarker    = null;
+let incMarkers   = {};
+
+// ── Map ───────────────────────────────────────────────────────────────────
+const map = L.map("inc-map", { zoomControl: true, attributionControl: false });
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
+map.setView([36.8188, 10.1657], 13);   // Tunis centre
+
+map.on("click", function(e) {
+  const { lat, lng } = e.latlng;
+  document.getElementById("lat").value = lat.toFixed(6);
+  document.getElementById("lon").value = lng.toFixed(6);
+  document.getElementById("coords-hint").textContent =
+    `📍 ${lat.toFixed(5)}, ${lng.toFixed(5)} — ready to report`;
+  document.getElementById("submit-btn").disabled = false;
+  document.getElementById("map-hint").style.display = "none";
+
+  // Move or create the pin
+  if (pinMarker) {
+    pinMarker.setLatLng([lat, lng]);
+  } else {
+    pinMarker = L.marker([lat, lng], { icon: pinIcon() }).addTo(map);
+  }
+});
+
+function pinIcon() {
+  return L.divIcon({
+    className: "",
+    html: `<div style="width:20px;height:20px;background:var(--red,#E8303A);border-radius:50% 50% 50% 0;
+           transform:rotate(-45deg);border:3px solid #fff;
+           box-shadow:0 2px 8px rgba(232,48,58,.6)"></div>`,
+    iconSize: [20, 20], iconAnchor: [10, 20]
+  });
+}
+
+function incidentIcon(type) {
+  const icons = { road_closed:"🚫", construction:"🏗️", flooded:"🌊", damaged:"⚠️" };
+  const colors = { road_closed:"#E8303A", construction:"#F59E0B", flooded:"#3B82F6", damaged:"#8B5CF6" };
+  const emoji = icons[type] || "⚠️";
+  const color = colors[type] || "#7A8C9E";
+  return L.divIcon({
+    className: "",
+    html: `<div style="background:#fff;border:2.5px solid ${color};border-radius:10px;
+           padding:3px 6px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.15)">${emoji}</div>`,
+    iconSize: [36, 30], iconAnchor: [18, 15]
+  });
+}
+
+// ── Type selector ─────────────────────────────────────────────────────────
+function selectType(el) {
+  document.querySelectorAll(".type-btn").forEach(b => b.classList.remove("selected"));
+  el.classList.add("selected");
+  selectedType = el.dataset.type;
+}
+
+// ── Submit ────────────────────────────────────────────────────────────────
+async function submitIncident() {
+  const lat  = document.getElementById("lat").value;
+  const lon  = document.getElementById("lon").value;
+  const desc = document.getElementById("desc").value.trim();
+
+  if (!lat || !lon)  { toast("📍 Please click the map to set a location", "error"); return; }
+  if (!desc)         { toast("✏️  Please add a description", "error"); return; }
+
+  const btn = document.getElementById("submit-btn");
+  btn.disabled = true;
+  btn.textContent = "Reporting…";
+
+  try {
+    const r = await fetch("/api/incident", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lat: parseFloat(lat), lon: parseFloat(lon),
+                             type: selectedType, description: desc })
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "Failed");
+
+    toast("✅ Incident reported — routing will avoid this road", "success");
+
+    // Reset form
+    document.getElementById("desc").value = "";
+    document.getElementById("lat").value  = "";
+    document.getElementById("lon").value  = "";
+    document.getElementById("coords-hint").textContent = "👆 Click anywhere on the map to pin the problem location";
+    document.getElementById("map-hint").style.display = "";
+    if (pinMarker) { map.removeLayer(pinMarker); pinMarker = null; }
+    btn.textContent = "🚧 Report Incident";
+
+    loadIncidents();
+  } catch(e) {
+    toast("❌ " + e.message, "error");
+    btn.disabled = false;
+    btn.textContent = "🚧 Report Incident";
+  }
+}
+
+// ── Load & render incidents ───────────────────────────────────────────────
+async function loadIncidents() {
+  const r    = await fetch("/api/incidents");
+  const all  = await r.json();
+
+  const active   = all.filter(i => i.active);
+  const resolved = all.filter(i => !i.active);
+
+  document.getElementById("active-count").textContent   = active.length;
+  document.getElementById("resolved-count").textContent = resolved.length;
+
+  renderList("inc-list",  active,   false);
+  renderList("res-list",  resolved, true);
+
+  // Sync map markers
+  // Remove markers for resolved incidents
+  resolved.forEach(i => {
+    if (incMarkers[i.id]) { map.removeLayer(incMarkers[i.id]); delete incMarkers[i.id]; }
+  });
+  // Add markers for active incidents
+  active.forEach(i => {
+    if (!incMarkers[i.id]) {
+      incMarkers[i.id] = L.marker([i.lat, i.lon], { icon: incidentIcon(i.type) })
+        .addTo(map)
+        .bindPopup(`<b>${typeLabel(i.type)}</b><br>${i.description}<br>
+                    <small>By ${i.reported_by} @ ${i.reported_at}</small>`);
+    }
+  });
+}
+
+function renderList(containerId, items, isResolved) {
+  const el = document.getElementById(containerId);
+  if (!items.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-text">${isResolved ? "None resolved yet" : "No active incidents"}</div></div>`;
+    return;
+  }
+  el.innerHTML = items.map(i => `
+    <div class="inc-card ${isResolved ? 'resolved' : ''}" onclick="flyTo(${i.lat},${i.lon})">
+      <div class="inc-top">
+        <div class="inc-type">
+          <span class="inc-icon">${typeEmoji(i.type)}</span>
+          <div>
+            <div class="inc-name">${i.description}</div>
+            <span class="chip ${i.active ? i.type : 'resolved'}">${i.active ? typeLabel(i.type) : 'Resolved'}</span>
+          </div>
+        </div>
+        ${i.active ? `<button class="btn-resolve" onclick="event.stopPropagation();resolveIncident(${i.id})">✓ Resolve</button>` : ""}
+      </div>
+      <div class="inc-meta">
+        <span>📍 ${i.lat.toFixed(4)}, ${i.lon.toFixed(4)}</span>
+        <span>👤 ${i.reported_by}</span>
+        <span>🕐 ${i.reported_at}</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+function flyTo(lat, lon) {
+  map.flyTo([lat, lon], 16, { duration: 1 });
+}
+
+// ── Resolve ───────────────────────────────────────────────────────────────
+async function resolveIncident(id) {
+  const r = await fetch(`/api/incident/${id}`, { method: "DELETE" });
+  if (r.ok) {
+    toast("✅ Incident marked as resolved — road is clear", "success");
+    loadIncidents();
+  } else {
+    toast("❌ Could not resolve incident", "error");
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function typeEmoji(t) {
+  return { road_closed:"🚫", construction:"🏗️", flooded:"🌊", damaged:"⚠️" }[t] || "⚠️";
+}
+function typeLabel(t) {
+  return { road_closed:"Road Closed", construction:"Construction", flooded:"Flooded", damaged:"Damaged" }[t] || t;
+}
+
+function toast(msg, type="success") {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = `toast ${type} show`;
+  setTimeout(() => el.classList.remove("show"), 3500);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+loadIncidents();
+setInterval(loadIncidents, 15000);   // auto-refresh every 15 s
+</script>
+</body>
+<script src="{{ url_for('static', filename='translations.js') }}"></script>
+</html>

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Tunis EMS — Staff Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Nunito+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#E8303A; --dark:#0D1B2A; --navy:#1A2D44; --white:#FFFFFF;
+  --bg:#F4F6F9;  --text:#1A2332; --muted:#7A8C9E; --border:#DDE3EC;
+  --green:#12B76A; --amber:#F59E0B; --blue:#3B82F6;
+  --sora:'Sora',sans-serif; --body:'Nunito Sans',sans-serif;
+  --shadow:0 4px 24px rgba(13,27,42,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--body);background:var(--bg);min-height:100vh;}
+
+/* NAV */
+nav{background:var(--dark);height:58px;padding:0 24px;display:flex;align-items:center;
+    justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.07);}
+.nav-brand{font-family:var(--sora);font-weight:800;font-size:16px;color:#fff;
+           display:flex;align-items:center;gap:10px;}
+.nav-pill{background:var(--amber);color:var(--dark);font-size:9px;font-weight:800;
+          letter-spacing:2px;padding:3px 9px;border-radius:20px;text-transform:uppercase;}
+.nav-links{display:flex;gap:8px;align-items:center;}
+.nav-link{font-size:12px;color:rgba(255,255,255,.6);text-decoration:none;
+          border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:5px 12px;transition:.2s;}
+.nav-link:hover{color:#fff;border-color:rgba(255,255,255,.4);}
+
+/* PAGE */
+.page{max-width:900px;margin:0 auto;padding:36px 24px;}
+.page-header{margin-bottom:32px;}
+.page-title{font-family:var(--sora);font-size:26px;font-weight:800;color:var(--text);
+            letter-spacing:-.3px;margin-bottom:4px;}
+.page-sub{font-size:14px;color:var(--muted);}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:380px 1fr;gap:24px;align-items:start;}
+
+/* CARD */
+.card{background:var(--white);border-radius:20px;padding:28px;box-shadow:var(--shadow);}
+.card-title{font-family:var(--sora);font-size:15px;font-weight:700;color:var(--text);
+            margin-bottom:20px;display:flex;align-items:center;gap:8px;}
+
+/* FORM */
+.form-row{margin-bottom:16px;}
+label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;
+      text-transform:uppercase;display:block;margin-bottom:6px;}
+input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;
+      font-family:var(--body);font-size:13px;color:var(--text);background:var(--bg);
+      outline:none;transition:.2s;}
+input:focus{border-color:var(--red);background:#fff;box-shadow:0 0 0 3px rgba(232,48,58,.08);}
+
+.input-wrap{position:relative;}
+.eye-btn{position:absolute;right:12px;top:50%;transform:translateY(-50%);
+         background:none;border:none;cursor:pointer;font-size:16px;color:var(--muted);}
+
+.btn-add{width:100%;padding:13px;background:var(--red);color:#fff;border:none;
+         border-radius:12px;font-family:var(--sora);font-size:14px;font-weight:700;
+         cursor:pointer;transition:.2s;margin-top:4px;display:flex;
+         align-items:center;justify-content:center;gap:8px;}
+.btn-add:hover{background:#c9252e;transform:translateY(-1px);}
+.btn-add:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+
+/* Error / success inline */
+.msg{padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;
+     margin-bottom:16px;display:none;align-items:center;gap:8px;}
+.msg.error{background:rgba(232,48,58,.08);border:1.5px solid rgba(232,48,58,.2);color:var(--red);}
+.msg.success{background:rgba(18,183,106,.08);border:1.5px solid rgba(18,183,106,.2);color:var(--green);}
+.msg.show{display:flex;}
+
+/* Staff list */
+.staff-count{font-size:12px;color:var(--muted);margin-bottom:16px;}
+.staff-count b{color:var(--text);}
+
+.staff-item{display:flex;align-items:center;gap:14px;padding:14px 16px;
+            background:var(--bg);border-radius:14px;margin-bottom:10px;
+            border:1.5px solid var(--border);transition:.2s;animation:fadein .3s ease both;}
+.staff-item:hover{border-color:var(--red);background:#fff;}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.avatar{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--red),#ff6b6b);
+        display:flex;align-items:center;justify-content:center;font-family:var(--sora);
+        font-size:16px;font-weight:800;color:#fff;flex-shrink:0;}
+.staff-info{flex:1;}
+.staff-name{font-size:14px;font-weight:700;color:var(--text);}
+.staff-user{font-size:12px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:6px;}
+.admin-badge{font-size:9px;font-weight:700;background:rgba(245,158,11,.15);color:var(--amber);
+             padding:2px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px;}
+
+.btn-del{background:none;border:1.5px solid var(--border);border-radius:8px;
+         padding:6px 12px;font-size:12px;font-weight:700;color:var(--muted);
+         cursor:pointer;transition:.2s;flex-shrink:0;}
+.btn-del:hover{border-color:var(--red);color:var(--red);background:rgba(232,48,58,.05);}
+.btn-del:disabled{opacity:.3;cursor:not-allowed;}
+
+.empty{text-align:center;padding:32px;color:var(--muted);}
+.empty-icon{font-size:36px;margin-bottom:8px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--dark);color:#fff;
+       padding:12px 18px;border-radius:12px;font-size:13px;font-weight:600;
+       opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none;
+       z-index:9999;display:flex;align-items:center;gap:8px;}
+.toast.show{opacity:1;transform:none;}
+.toast.success{border-left:4px solid var(--green);}
+.toast.error{border-left:4px solid var(--red);}
+
+/* Password strength */
+.strength-bar{height:3px;background:var(--border);border-radius:2px;margin-top:6px;overflow:hidden;}
+.strength-fill{height:100%;border-radius:2px;transition:width .3s,background .3s;}
+
+@media(max-width:700px){.grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">🚑 Tunis EMS <span class="nav-pill">ADMIN</span></div>
+  <div class="nav-links">
+    <span style="font-size:12px;color:rgba(255,255,255,.4);">{{ user }}</span>
+    <a class="nav-link" href="/dispatcher">← Dashboard</a>
+    <a class="nav-link" href="/logout">Exit</a>
+  </div>
+</nav>
+<nav>
+  <div class="nav-brand" data-i18n="nav.brand">Tunis EMS</div>
+  <div class="nav-right" style="display:flex;align-items:center;gap:12px;">
+    <!-- existing nav content -->
+    <div class="nav-dark" id="lang-wrap"></div>  <!-- 👈 add this -->
+  </div>
+</nav>
+<script>
+  document.getElementById("lang-wrap").appendChild(insertLangSwitcher());
+</script>
+
+<div class="page">
+  <div class="page-header">
+    <div class="page-title">👥 Staff Management</div>
+    <div class="page-sub">Add or remove dispatcher accounts. Only admin can access this panel.</div>
+  </div>
+
+  <div class="grid">
+
+    <!-- ── Add dispatcher form ── -->
+    <div class="card">
+      <div class="card-title">➕ Add New Dispatcher</div>
+
+      <div class="msg error" id="form-error"></div>
+      <div class="msg success" id="form-success"></div>
+
+      <div class="form-row">
+        <label>Full Name</label>
+        <input type="text" id="f-name" placeholder="e.g. Sami Ben Salah" autocomplete="off"/>
+      </div>
+      <div class="form-row">
+        <label>Username</label>
+        <input type="text" id="f-username" placeholder="e.g. sami_dispatch" autocomplete="off"/>
+      </div>
+      <div class="form-row">
+        <label>Password</label>
+        <div class="input-wrap">
+          <input type="password" id="f-password" placeholder="Min. 6 characters"
+                 oninput="checkStrength(this.value)"/>
+          <button class="eye-btn" type="button" onclick="togglePw()">👁</button>
+        </div>
+        <div class="strength-bar">
+          <div class="strength-fill" id="strength-fill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <button class="btn-add" id="add-btn" onclick="addDispatcher()">
+        ➕ Create Dispatcher Account
+      </button>
+    </div>
+
+    <!-- ── Dispatcher list ── -->
+    <div class="card">
+      <div class="card-title">🚨 Current Dispatchers</div>
+      <div class="staff-count" id="staff-count">Loading…</div>
+      <div id="staff-list">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Load staff list ───────────────────────────────────────────────────────
+async function loadStaff() {
+  const r    = await fetch("/api/staff");
+  const list = await r.json();
+
+  document.getElementById("staff-count").innerHTML =
+    `<b>${list.length}</b> dispatcher${list.length !== 1 ? "s" : ""} registered`;
+
+  const el = document.getElementById("staff-list");
+  if (!list.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">👤</div>No dispatchers yet</div>`;
+    return;
+  }
+
+  el.innerHTML = list.map((d, i) => `
+    <div class="staff-item" id="item-${d.username}" style="animation-delay:${i*0.05}s">
+      <div class="avatar">${d.name[0].toUpperCase()}</div>
+      <div class="staff-info">
+        <div class="staff-name">${d.name}</div>
+        <div class="staff-user">
+          @${d.username}
+          ${d.username === "admin" ? '<span class="admin-badge">admin</span>' : ""}
+        </div>
+      </div>
+      <button class="btn-del"
+              onclick="deleteDispatcher('${d.username}', '${d.name}')"
+              ${d.username === "admin" ? "disabled title='Cannot delete admin'" : ""}>
+        🗑 Remove
+      </button>
+    </div>
+  `).join("");
+}
+
+// ── Add dispatcher ────────────────────────────────────────────────────────
+async function addDispatcher() {
+  const name     = document.getElementById("f-name").value.trim();
+  const username = document.getElementById("f-username").value.trim();
+  const password = document.getElementById("f-password").value.trim();
+
+  showMsg("error", "");
+  showMsg("success", "");
+
+  if (!name || !username || !password) {
+    showMsg("error", "⚠️ All fields are required."); return;
+  }
+  if (username.length < 3) {
+    showMsg("error", "⚠️ Username must be at least 3 characters."); return;
+  }
+  if (password.length < 6) {
+    showMsg("error", "⚠️ Password must be at least 6 characters."); return;
+  }
+
+  const btn = document.getElementById("add-btn");
+  btn.disabled = true;
+  btn.textContent = "Creating…";
+
+  try {
+    const r = await fetch("/admin/staff/add", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, username, password })
+    });
+    const data = await r.json();
+
+    if (!r.ok) {
+      showMsg("error", "❌ " + data.error);
+    } else {
+      showMsg("success", `✅ Dispatcher '${name}' created successfully`);
+      document.getElementById("f-name").value     = "";
+      document.getElementById("f-username").value = "";
+      document.getElementById("f-password").value = "";
+      document.getElementById("strength-fill").style.width = "0%";
+      toast(`✅ ${name} added as dispatcher`, "success");
+      loadStaff();
+    }
+  } catch(e) {
+    showMsg("error", "❌ Network error — please try again.");
+  }
+
+  btn.disabled = false;
+  btn.textContent = "➕ Create Dispatcher Account";
+}
+
+// ── Delete dispatcher ─────────────────────────────────────────────────────
+async function deleteDispatcher(username, name) {
+  if (!confirm(`Remove dispatcher '${name}' (@${username})?\nThey will no longer be able to log in.`))
+    return;
+
+  const r = await fetch(`/admin/staff/delete/${username}`, { method: "DELETE" });
+  const data = await r.json();
+
+  if (r.ok) {
+    toast(`🗑️ ${name} removed`, "success");
+    const item = document.getElementById(`item-${username}`);
+    if (item) {
+      item.style.opacity = "0";
+      item.style.transform = "translateX(20px)";
+      item.style.transition = ".3s";
+      setTimeout(() => loadStaff(), 350);
+    }
+  } else {
+    toast("❌ " + data.error, "error");
+  }
+}
+
+// ── UI helpers ────────────────────────────────────────────────────────────
+function showMsg(type, text) {
+  const el = document.getElementById(`form-${type}`);
+  el.textContent = text;
+  el.className   = `msg ${type}${text ? " show" : ""}`;
+}
+
+function toast(msg, type = "success") {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className   = `toast ${type} show`;
+  setTimeout(() => el.classList.remove("show"), 3500);
+}
+
+function togglePw() {
+  const inp = document.getElementById("f-password");
+  inp.type  = inp.type === "password" ? "text" : "password";
+}
+
+function checkStrength(val) {
+  const fill  = document.getElementById("strength-fill");
+  let score   = 0;
+  if (val.length >= 6)  score++;
+  if (val.length >= 10) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+
+  const colors = ["#E8303A", "#F59E0B", "#F59E0B", "#12B76A", "#12B76A"];
+  const widths  = ["20%", "40%", "60%", "80%", "100%"];
+  fill.style.width      = val ? widths[score - 1] || "10%" : "0%";
+  fill.style.background = val ? colors[score - 1] || "#E8303A" : "transparent";
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+loadStaff();
+</script>
+<script src="{{ url_for('static', filename='translations.js') }}"></script>
+</body>
+</html>

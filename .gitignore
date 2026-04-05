@@ -1,0 +1,16 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+cache/
+
+# Large graph file (too big for GitHub)
+tunis_graph.graph*
+tunis_graph.graphml
+
+# Generated files
+static/tunis_ems_map.html
+tunis_ems_map.html
